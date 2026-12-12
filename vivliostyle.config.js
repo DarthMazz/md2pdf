@@ -2,10 +2,32 @@
 // `npm run build` で、ここに並べた全ての PDF を一度に生成します。
 // 中間ファイル（HTML・publication.json）は build/<name>/ に出力されます。
 
+import { VFM, defineConfig } from '@vivliostyle/cli';
+import remarkDiagrams from './lib/diagrams/remark-diagrams.js';
+
+/**
+ * ```mermaid / ```plantuml（```puml）のコードブロックを図（SVG）に変換してから組版する。
+ * 描画はローカルのヘッドレス Chrome で行い、外部サーバーにはアクセスしない（lib/diagrams/）。
+ * @param {Parameters<typeof VFM>[0]} options
+ * @param {Parameters<typeof VFM>[1]} metadata
+ */
+const documentProcessor = (options, metadata) =>
+  VFM(
+    {
+      ...options,
+      editPlugins: (plugins) => ({
+        ...plugins,
+        mdastPlugins: [remarkDiagrams, ...plugins.mdastPlugins],
+      }),
+    },
+    metadata,
+  );
+
 const common = {
   title: 'Markdownサンプル',
   author: 'Your Name',
   language: 'ja',
+  documentProcessor,
 };
 
 /**
@@ -14,7 +36,6 @@ const common = {
  * @param {string} opts.entry  入力 Markdown
  * @param {string} opts.size   用紙サイズ
  * @param {string} [opts.theme] テーマ（省略時はデフォルト）
- * @returns {import('@vivliostyle/cli').VivliostyleConfigSchema}
  */
 const pdf = ({ name, entry, size, theme }) => ({
   ...common,
@@ -24,19 +45,25 @@ const pdf = ({ name, entry, size, theme }) => ({
   workspaceDir: `build/${name}`,
   // 他ターゲットの中間ファイルを画像などのアセットとしてコピーしないようにする
   copyAsset: { excludes: ['build/**', 'output/**', 'themes/**'] },
-  output: [{ path: `output/${name}.pdf`, format: 'pdf' }],
+  output: [{ path: `output/${name}.pdf`, format: /** @type {const} */ ('pdf') }],
 });
 
 // テーマは CLI がビルド時に npm から build/<name>/themes/ へ取得します。
 // メジャーバージョンが変わって表示が崩れないよう、`@^3` で 3.x 系に固定しています。
-/** @type {import('@vivliostyle/cli').VivliostyleConfigSchema} */
-module.exports = [
+export default defineConfig([
   // ドキュメント（デフォルトテーマ）
   pdf({ name: 'sample', entry: 'src/sample.md', size: 'A4' }),
   // 技術書風
   pdf({
     name: 'sample-techbook',
     entry: 'src/sample.md',
+    size: 'A4',
+    theme: '@vivliostyle/theme-techbook@^3',
+  }),
+  // 図（Mermaid / PlantUML）のサンプル
+  pdf({
+    name: 'sample-diagram',
+    entry: 'src/sample-diagram.md',
     size: 'A4',
     theme: '@vivliostyle/theme-techbook@^3',
   }),
@@ -47,4 +74,4 @@ module.exports = [
     size: '210mm 148mm',
     theme: '@vivliostyle/theme-slide@^3',
   }),
-];
+]);

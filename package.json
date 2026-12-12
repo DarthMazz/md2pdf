@@ -7,9 +7,14 @@
     "preview": "vivliostyle preview"
   },
   "devDependencies": {
-    "@vivliostyle/cli": "^11.6.1"
+    "@plantuml/core": "^1.2026.10",
+    "@puppeteer/browsers": "^3.2.2",
+    "@vivliostyle/cli": "^11.6.1",
+    "mermaid": "^12.4.1",
+    "puppeteer-core": "^25.10.0"
   },
   "engines": {
     "node": ">=24.0.0"
-  }
+  },
+  "type": "module"
 }

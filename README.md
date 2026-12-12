@@ -40,6 +40,7 @@ npm run build
 |------------|------|-------|------|
 | `output/sample.pdf` | `src/sample.md` | デフォルト | A4 |
 | `output/sample-techbook.pdf` | `src/sample.md` | `@vivliostyle/theme-techbook` | A4 |
+| `output/sample-diagram.pdf` | `src/sample-diagram.md` | `@vivliostyle/theme-techbook` | A4 |
 | `output/sample-slide.pdf` | `src/sample-slide.md` | `@vivliostyle/theme-slide` | A4 横 |
 
 中間ファイル（HTML・`publication.json`・テーマ）はターゲットごとに `build/<名前>/` に出力されます（`.gitignore` 対象）。
@@ -57,20 +58,104 @@ npm run preview
 ```
 md2pdf/
 ├── vivliostyle.config.js   # 変換設定（入力・テーマ・出力）
+├── lib/diagrams/           # Mermaid / PlantUML の図を SVG に変換する処理
 ├── src/
 │   ├── sample.md           # ドキュメント用サンプル
+│   ├── sample-diagram.md   # 図（Mermaid / PlantUML）のサンプル
 │   └── sample-slide.md     # スライド用サンプル
-├── build/                  # 中間ファイル（.gitignore 対象）
+├── build/                  # 中間ファイル・図のキャッシュ（.gitignore 対象）
 ├── output/                 # PDF 出力先（.gitignore 対象）
 └── zenn-draft.md           # Zenn 投稿用の記事下書き
 ```
+
+## 構成
+
+`npm run build` を実行すると、Vivliostyle CLI が Markdown を HTML に変換し、Chrome で組版して PDF を出力します。
+図のコードブロックは、その変換の途中で本プログラムの図の変換処理（`lib/diagrams/`）が SVG に置き換えます。
+
+```mermaid
+flowchart LR
+  md["Markdown"] --> vfm
+
+  subgraph cli["Vivliostyle CLI"]
+    vfm["VFM<br>Markdown → HTML"] -- HTML --> viewer["Vivliostyle.js<br>CSS 組版"]
+  end
+
+  viewer --> pdf["PDF"]
+
+  vfm -- "図のコード" --> diagrams["図の変換処理<br>lib/diagrams/"]
+  diagrams -- "SVG" --> vfm
+  diagrams -- "puppeteer-core" --> chrome
+
+  subgraph chrome["Chrome（ローカル）"]
+    mermaid["mermaid"]
+    plantuml["@plantuml/core"]
+  end
+```
+
+- **Vivliostyle CLI**: Markdown を HTML に変換（VFM）し、Chrome 上の Vivliostyle.js で組版して PDF を出力します。Chrome は CLI が初回ビルド時にダウンロードします。
+- **図の変換処理**（`lib/diagrams/`）: `vivliostyle.config.js` の `documentProcessor` で VFM に差し込んだ remark プラグインです。`mermaid` / `plantuml` のコードブロックを見つけて SVG に置き換えます。描画結果は `build/.diagram-cache/` にキャッシュします。
+- **Chrome + mermaid / @plantuml/core**: 図の変換処理が、CLI と同じ Chrome を `puppeteer-core` でもう1つ起動し、`node_modules` の mermaid と @plantuml/core を読み込ませて SVG を描きます。読み込みは `127.0.0.1` の一時サーバー経由で、それ以外への通信は遮断します。
+
+図を描画するときの流れは次のとおりです（キャッシュにない図があるときだけ Chrome を起動します）。
+
+```mermaid
+sequenceDiagram
+  participant CLI as Vivliostyle CLI
+  participant P as remark-diagrams.js
+  participant R as renderer.js
+  participant C as Chrome（ヘッドレス）
+  CLI->>P: Markdown の構文木
+  P->>R: mermaid / plantuml のコード
+  R->>R: キャッシュを確認
+  R->>C: 起動して描画ページを開く
+  R->>C: mermaid・@plantuml/core を配信（127.0.0.1）
+  R->>C: 図のコードを渡す
+  C-->>R: SVG
+  R-->>P: SVG（キャッシュにも保存）
+  P-->>CLI: 図を img に置き換えた構文木
+  Note over CLI: HTML に変換して組版し、PDF を出力
+```
+
+## 図（Mermaid / PlantUML）
+
+Markdown に次のコードブロックを書くと、ビルド時に図（SVG）に変換して PDF に埋め込みます。
+
+````markdown
+```mermaid
+flowchart LR
+  A[Markdown] --> B[PDF]
+```
+
+```plantuml
+@startuml
+Alice -> Bob : Hello
+@enduml
+```
+````
+
+| コードブロックの言語 | 変換に使うもの |
+|------------------|--------------|
+| `mermaid` | [Mermaid](https://mermaid.js.org/)（npm の `mermaid`） |
+| `plantuml` / `puml` | PlantUML 公式の JavaScript 版（npm の `@plantuml/core`）。`@startuml`〜`@enduml` は省略可 |
+
+### しくみ
+
+- 図の描画はすべてローカルで行います。Vivliostyle CLI がダウンロード済みの Chrome をヘッドレスで起動し、`node_modules` の Mermaid / PlantUML を `127.0.0.1` の一時サーバーから読み込んで SVG を作ります。
+- 描画中のページから `127.0.0.1` 以外への通信はすべて遮断しているため、外部サーバー（PlantUML サーバーや CDN など）にはアクセスしません。PlantUML の `!include https://…` のような外部参照も読み込まれず、エラーになります。
+- Java や Graphviz のインストールは不要です。
+- 描画結果は `build/.diagram-cache/` にキャッシュされ、図の内容が変わらない限り再描画しません。
+- 図の文法エラーはビルドを止めず、`WARN` としてログに出したうえで、PDF 内にエラー内容を表示します。
+- 変換処理は `vivliostyle.config.js` の `documentProcessor` で、Vivliostyle の Markdown 変換（VFM）の先頭に remark プラグインとして差し込んでいます。
+
+> **注意:** Chrome は、Vivliostyle CLI が初回ビルド時にダウンロードしたもの（macOS では `~/Library/Caches/vivliostyle/browsers/`）を使います。まだダウンロードされていない状態で図を含む Markdown をビルドするとエラーになるので、図のない Markdown で一度ビルドしてください。環境変数 `MD2PDF_CHROME_PATH` で Chrome の実行ファイルを直接指定することもできます。
 
 ## ターゲットの追加・テーマ
 
 `vivliostyle.config.js` の配列に `pdf({...})` を1行足すだけで、出力する PDF を増やせます。
 
 ```javascript
-module.exports = [
+export default defineConfig([
   // ドキュメント（デフォルトテーマ）
   pdf({ name: 'sample', entry: 'src/sample.md', size: 'A4' }),
   // 技術書風: 見出しのボーダー、コードブロックの背景色など
@@ -87,7 +172,7 @@ module.exports = [
     size: '210mm 148mm', // A4 横
     theme: '@vivliostyle/theme-slide@^3',
   }),
-];
+]);
 ```
 
 | 引数 | 内容 |
