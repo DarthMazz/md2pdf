@@ -28,7 +28,7 @@ const pdf = ({ name, entry, size, theme }) => ({
 });
 
 // テーマは CLI がビルド時に npm から build/<name>/themes/ へ取得します。
-// 3.x 系は CLI 8.x と組み合わせると正しく描画されないため、`@^2` で 2.x 系に固定しています。
+// メジャーバージョンが変わって表示が崩れないよう、`@^3` で 3.x 系に固定しています。
 /** @type {import('@vivliostyle/cli').VivliostyleConfigSchema} */
 module.exports = [
   // ドキュメント（デフォルトテーマ）
@@ -38,13 +38,13 @@ module.exports = [
     name: 'sample-techbook',
     entry: 'src/sample.md',
     size: 'A4',
-    theme: '@vivliostyle/theme-techbook@^2',
+    theme: '@vivliostyle/theme-techbook@^3',
   }),
   // スライド（A4 横）
   pdf({
     name: 'sample-slide',
     entry: 'src/sample-slide.md',
     size: '210mm 148mm',
-    theme: '@vivliostyle/theme-slide@^2',
+    theme: '@vivliostyle/theme-slide@^3',
   }),
 ];

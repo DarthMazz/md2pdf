@@ -7,6 +7,9 @@
     "preview": "vivliostyle preview"
   },
   "devDependencies": {
-    "@vivliostyle/cli": "^8.0.0"
+    "@vivliostyle/cli": "^11.6.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

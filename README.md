@@ -7,15 +7,15 @@
 | 項目 | バージョン |
 |------|-----------|
 | OS | macOS 26.5.1 |
-| Node.js | v20.16.0 |
-| npm | v10.8.1 |
-| @vivliostyle/cli | v8.20.0 |
-| @vivliostyle/theme-techbook | v2.0.2（ビルド時に自動取得） |
-| @vivliostyle/theme-slide | v2.0.2（ビルド時に自動取得） |
+| Node.js | v22.12.0 |
+| npm | v10.9.0 |
+| @vivliostyle/cli | v11.6.1 |
+| @vivliostyle/theme-techbook | v3.1.1（ビルド時に自動取得） |
+| @vivliostyle/theme-slide | v3.1.1（ビルド時に自動取得） |
 
 ## 必要な環境
 
-- Node.js v20 以上
+- Node.js v22.12 以上（`.nvmrc` あり。nvm なら `nvm use` で切り替え可能）
 - npm v10 以上
 
 ## セットアップ
@@ -78,14 +78,14 @@ module.exports = [
     name: 'sample-techbook',
     entry: 'src/sample.md',
     size: 'A4',
-    theme: '@vivliostyle/theme-techbook@^2',
+    theme: '@vivliostyle/theme-techbook@^3',
   }),
   // スライド風: 横長レイアウト
   pdf({
     name: 'sample-slide',
     entry: 'src/sample-slide.md',
     size: '210mm 148mm', // A4 横
-    theme: '@vivliostyle/theme-slide@^2',
+    theme: '@vivliostyle/theme-slide@^3',
   }),
 ];
 ```
@@ -97,7 +97,7 @@ module.exports = [
 | `size` | 用紙サイズ（`A4`、`210mm 148mm` など） |
 | `theme` | テーマ（省略するとデフォルト） |
 
-テーマは CLI がビルド時に npm から取得します。3.x 系のテーマは CLI 8.x では正しく描画されない（スライドが白紙になる等）ため、`@^2` を付けて 2.x 系に固定しています。
+テーマは CLI がビルド時に npm から取得します。メジャーバージョンが変わって表示が崩れないよう、`@^3` を付けて 3.x 系に固定しています（CLI 8.x を使う場合は 2.x 系の `@^2` が必要です）。
 
 > **注意:** スライドテーマでは `---`（水平線）はページ区切りになりません。
 > `#`（h1 見出し）が1スライド1ページの区切りになります。
