@@ -7,16 +7,16 @@
 | 項目 | バージョン |
 |------|-----------|
 | OS | macOS 26.5.1 |
-| Node.js | v22.12.0 |
-| npm | v10.9.0 |
+| Node.js | v24.15.0 |
+| npm | v11.12.1 |
 | @vivliostyle/cli | v11.6.1 |
 | @vivliostyle/theme-techbook | v3.1.1（ビルド時に自動取得） |
 | @vivliostyle/theme-slide | v3.1.1（ビルド時に自動取得） |
 
 ## 必要な環境
 
-- Node.js v22.12 以上（`.nvmrc` あり。nvm なら `nvm use` で切り替え可能）
-- npm v10 以上
+- Node.js v24 以上（`.nvmrc` あり。`nvm use` / `fnm use` で切り替え可能）
+- npm v11 以上
 
 ## セットアップ
 
