@@ -35,7 +35,7 @@ const common = {
  * @param {string} opts.name   出力 PDF 名（拡張子なし）。中間ファイルのディレクトリ名にも使う
  * @param {string} opts.entry  入力 Markdown
  * @param {string} opts.size   用紙サイズ
- * @param {string} [opts.theme] テーマ（省略時はデフォルト）
+ * @param {string | string[]} [opts.theme] テーマ（省略時はデフォルト）。配列なら後ろの CSS ほど優先される
  */
 const pdf = ({ name, entry, size, theme }) => ({
   ...common,
@@ -50,6 +50,10 @@ const pdf = ({ name, entry, size, theme }) => ({
 
 // テーマは CLI がビルド時に npm から build/<name>/themes/ へ取得します。
 // メジャーバージョンが変わって表示が崩れないよう、`@^3` で 3.x 系に固定しています。
+
+// 技術書風: techbook テーマに、行間・見出し・余白を詰める上書き CSS を重ねる
+const TECHBOOK = ['@vivliostyle/theme-techbook@^3', 'styles/techbook-compact.css'];
+
 export default defineConfig([
   // ドキュメント（デフォルトテーマ）
   pdf({ name: 'sample', entry: 'src/sample.md', size: 'A4' }),
@@ -58,14 +62,14 @@ export default defineConfig([
     name: 'sample-techbook',
     entry: 'src/sample.md',
     size: 'A4',
-    theme: '@vivliostyle/theme-techbook@^3',
+    theme: TECHBOOK,
   }),
   // 図（Mermaid / PlantUML）のサンプル
   pdf({
     name: 'sample-diagram',
     entry: 'src/sample-diagram.md',
     size: 'A4',
-    theme: '@vivliostyle/theme-techbook@^3',
+    theme: TECHBOOK,
   }),
   // スライド（A4 横）
   pdf({

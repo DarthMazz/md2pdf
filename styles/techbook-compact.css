@@ -1,0 +1,25 @@
+/*
+ * techbook テーマを詰め気味にする上書き CSS。
+ * テーマの後に読み込まれるよう、vivliostyle.config.js の theme に配列で指定する。
+ */
+:root {
+  /* 行間: 1.7 → 1.5 */
+  --vs-line-height: 1.5;
+
+  /* 見出しの大きさ: 2.4 / 1.8 / 1.4 / 1.2em → 1.8 / 1.4 / 1.2 / 1.05em */
+  --vs--h1-font-size: 1.8em;
+  --vs--h2-font-size: 1.4em;
+  --vs--h3-font-size: 1.2em;
+  --vs--h4-font-size: 1.05em;
+
+  /* 見出し・図・引用の前後の余白: 1 行分 → 0.6 行分 */
+  --vs--heading-margin-block: calc(var(--vs-spacing-rlh) * 0.6);
+  --vs--figure-margin-block: calc(var(--vs-spacing-rlh) * 0.6);
+  --vs--blockquote-margin-block: calc(var(--vs-spacing-rlh) * 0.6);
+
+  /* ページ余白: 上下 25mm・左右 22mm → 上下 20mm・左右 18mm */
+  --vs-page--margin-top: 20mm;
+  --vs-page--margin-bottom: 20mm;
+  --vs-page--margin-left: 18mm;
+  --vs-page--margin-right: 18mm;
+}

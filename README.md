@@ -39,8 +39,8 @@ npm run build
 | 出力ファイル | 入力 | テーマ | 用紙 |
 |------------|------|-------|------|
 | `output/sample.pdf` | `src/sample.md` | デフォルト | A4 |
-| `output/sample-techbook.pdf` | `src/sample.md` | `@vivliostyle/theme-techbook` | A4 |
-| `output/sample-diagram.pdf` | `src/sample-diagram.md` | `@vivliostyle/theme-techbook` | A4 |
+| `output/sample-techbook.pdf` | `src/sample.md` | `@vivliostyle/theme-techbook`（詰め気味に調整） | A4 |
+| `output/sample-diagram.pdf` | `src/sample-diagram.md` | `@vivliostyle/theme-techbook`（詰め気味に調整） | A4 |
 | `output/sample-slide.pdf` | `src/sample-slide.md` | `@vivliostyle/theme-slide` | A4 横 |
 
 中間ファイル（HTML・`publication.json`・テーマ）はターゲットごとに `build/<名前>/` に出力されます（`.gitignore` 対象）。
@@ -59,6 +59,8 @@ npm run preview
 md2pdf/
 ├── vivliostyle.config.js   # 変換設定（入力・テーマ・出力）
 ├── lib/diagrams/           # Mermaid / PlantUML の図を SVG に変換する処理
+├── styles/
+│   └── techbook-compact.css # techbook テーマの行間・見出し・余白を詰める上書き CSS
 ├── src/
 │   ├── sample.md           # ドキュメント用サンプル
 │   ├── sample-diagram.md   # 図（Mermaid / PlantUML）のサンプル
@@ -158,12 +160,12 @@ Alice -> Bob : Hello
 export default defineConfig([
   // ドキュメント（デフォルトテーマ）
   pdf({ name: 'sample', entry: 'src/sample.md', size: 'A4' }),
-  // 技術書風: 見出しのボーダー、コードブロックの背景色など
+  // 技術書風: 見出しのボーダー、コードブロックの背景色など（上書き CSS で詰め気味に調整）
   pdf({
     name: 'sample-techbook',
     entry: 'src/sample.md',
     size: 'A4',
-    theme: '@vivliostyle/theme-techbook@^3',
+    theme: ['@vivliostyle/theme-techbook@^3', 'styles/techbook-compact.css'],
   }),
   // スライド風: 横長レイアウト
   pdf({
@@ -180,9 +182,23 @@ export default defineConfig([
 | `name` | 出力名。`output/<name>.pdf` と `build/<name>/` に使われる |
 | `entry` | 入力 Markdown |
 | `size` | 用紙サイズ（`A4`、`210mm 148mm` など） |
-| `theme` | テーマ（省略するとデフォルト） |
+| `theme` | テーマ（省略するとデフォルト）。配列で複数指定すると順に読み込まれ、後ろの CSS ほど優先される |
 
 テーマは CLI がビルド時に npm から取得します。メジャーバージョンが変わって表示が崩れないよう、`@^3` を付けて 3.x 系に固定しています（CLI 8.x を使う場合は 2.x 系の `@^2` が必要です）。
+
+### テーマの見た目を調整する
+
+テーマの後ろに自分の CSS を並べると、テーマの CSS 変数（`--vs-…`）を上書きして見た目を調整できます。
+techbook はそのままだと行間や見出しまわりの余白が大きいので、[styles/techbook-compact.css](styles/techbook-compact.css) で次のように詰めています。
+
+| 項目 | techbook の既定値 | 調整後 |
+|------|----------------|-------|
+| 行間 | 1.7 | 1.5 |
+| 見出しの大きさ（h1 / h2 / h3 / h4） | 2.4 / 1.8 / 1.4 / 1.2em | 1.8 / 1.4 / 1.2 / 1.05em |
+| 見出し・図・引用の前後の余白 | 1 行分 | 0.6 行分 |
+| ページ余白（上下 / 左右） | 25mm / 22mm | 20mm / 18mm |
+
+本文の文字サイズ（印刷時 9pt 相当）は変えていません。用紙を A3 などに大きくしても文字サイズは変わらず余白が増えるだけなので、詰めたいときはこの CSS の値を調整してください。
 
 > **注意:** スライドテーマでは `---`（水平線）はページ区切りになりません。
 > `#`（h1 見出し）が1スライド1ページの区切りになります。
