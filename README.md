@@ -10,8 +10,8 @@
 | Node.js | v20.16.0 |
 | npm | v10.8.1 |
 | @vivliostyle/cli | v8.20.0 |
-| @vivliostyle/theme-techbook | v2.0.1 |
-| @vivliostyle/theme-slide | v2.0.1 |
+| @vivliostyle/theme-techbook | v2.0.2（ビルド時に自動取得） |
+| @vivliostyle/theme-slide | v2.0.2（ビルド時に自動取得） |
 
 ## 必要な環境
 
@@ -34,7 +34,15 @@ npm install
 npm run build
 ```
 
-`output/` ディレクトリに PDF が出力されます。
+`vivliostyle.config.js` に定義した全ターゲットがまとめてビルドされ、`output/` に次の PDF が出力されます。
+
+| 出力ファイル | 入力 | テーマ | 用紙 |
+|------------|------|-------|------|
+| `output/sample.pdf` | `src/sample.md` | デフォルト | A4 |
+| `output/sample-techbook.pdf` | `src/sample.md` | `@vivliostyle/theme-techbook` | A4 |
+| `output/sample-slide.pdf` | `src/sample-slide.md` | `@vivliostyle/theme-slide` | A4 横 |
+
+中間ファイル（HTML・`publication.json`・テーマ）はターゲットごとに `build/<名前>/` に出力されます（`.gitignore` 対象）。
 
 ### ブラウザプレビュー
 
@@ -52,51 +60,44 @@ md2pdf/
 ├── src/
 │   ├── sample.md           # ドキュメント用サンプル
 │   └── sample-slide.md     # スライド用サンプル
+├── build/                  # 中間ファイル（.gitignore 対象）
 ├── output/                 # PDF 出力先（.gitignore 対象）
 └── zenn-draft.md           # Zenn 投稿用の記事下書き
 ```
 
-## テーマ
+## ターゲットの追加・テーマ
 
-`vivliostyle.config.js` の `theme` を変更することで見た目を切り替えられます。
-
-### デフォルト（テーマ指定なし）
-
-シンプルな白ベースのスタイル。
+`vivliostyle.config.js` の配列に `pdf({...})` を1行足すだけで、出力する PDF を増やせます。
 
 ```javascript
-module.exports = {
-  size: 'A4',
-  entry: ['src/sample.md'],
-  output: [{ path: 'output/sample.pdf', format: 'pdf' }],
-};
+module.exports = [
+  // ドキュメント（デフォルトテーマ）
+  pdf({ name: 'sample', entry: 'src/sample.md', size: 'A4' }),
+  // 技術書風: 見出しのボーダー、コードブロックの背景色など
+  pdf({
+    name: 'sample-techbook',
+    entry: 'src/sample.md',
+    size: 'A4',
+    theme: '@vivliostyle/theme-techbook@^2',
+  }),
+  // スライド風: 横長レイアウト
+  pdf({
+    name: 'sample-slide',
+    entry: 'src/sample-slide.md',
+    size: '210mm 148mm', // A4 横
+    theme: '@vivliostyle/theme-slide@^2',
+  }),
+];
 ```
 
-### 技術書風（`@vivliostyle/theme-techbook`）
+| 引数 | 内容 |
+|-----|------|
+| `name` | 出力名。`output/<name>.pdf` と `build/<name>/` に使われる |
+| `entry` | 入力 Markdown |
+| `size` | 用紙サイズ（`A4`、`210mm 148mm` など） |
+| `theme` | テーマ（省略するとデフォルト） |
 
-見出しのボーダー、コードブロックの背景色など、技術書らしいタイポグラフィ。
-
-```javascript
-module.exports = {
-  size: 'A4',
-  theme: '@vivliostyle/theme-techbook',
-  entry: ['src/sample.md'],
-  output: [{ path: 'output/sample-techbook.pdf', format: 'pdf' }],
-};
-```
-
-### スライド風（`@vivliostyle/theme-slide`）
-
-横長レイアウトのスライド形式。
-
-```javascript
-module.exports = {
-  size: '210mm 148mm', // A4 横
-  theme: '@vivliostyle/theme-slide',
-  entry: ['src/sample-slide.md'],
-  output: [{ path: 'output/sample-slide.pdf', format: 'pdf' }],
-};
-```
+テーマは CLI がビルド時に npm から取得します。3.x 系のテーマは CLI 8.x では正しく描画されない（スライドが白紙になる等）ため、`@^2` を付けて 2.x 系に固定しています。
 
 > **注意:** スライドテーマでは `---`（水平線）はページ区切りになりません。
 > `#`（h1 見出し）が1スライド1ページの区切りになります。
@@ -111,7 +112,7 @@ module.exports = {
 > 内容...
 > ```
 
-## インストール済みテーマ
+## 利用できるテーマ
 
 | パッケージ | 用途 |
 |-----------|------|

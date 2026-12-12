@@ -7,8 +7,6 @@
     "preview": "vivliostyle preview"
   },
   "devDependencies": {
-    "@vivliostyle/cli": "^8.0.0",
-    "@vivliostyle/theme-slide": "^2.0.1",
-    "@vivliostyle/theme-techbook": "^2.0.1"
+    "@vivliostyle/cli": "^8.0.0"
   }
 }
